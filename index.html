@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><!-- /frame-runtime -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f5130">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Semente Viva">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Semente Viva</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;600&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly field-lab app for agronomy students; clear, hands-on, never childish.
+   IDEA: a germination tray / seed-lab notebook: the soil cross-section is the instrument.
+   PICTURE: live soil profile where the chosen seed imbibes, protrudes and emerges, synced to the curves of the technical report.
+   COLOUR and TYPE: deep leaf green #1f5130 bands, soil brown, water blue for water curves, one amber accent; Lexend + Nunito Sans.
+   LAYOUT: phone-first app shell, top bar + bottom tab bar, single column; widens to two columns above 900px. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f7f8f4,#0f1611);--card:light-dark(#ffffff,#18221b);--ink:light-dark(#17231a,#e7eee7);--mut:light-dark(#5b6a5e,#9fb0a2);
+--line:light-dark(#dfe5dc,#2a372d);--leaf:light-dark(#1f5130,#7fc58f);--leafbg:#1f5130;--soil:light-dark(#7a5534,#5c4028);
+--water:light-dark(#1f78c8,#5aa9ef);--resp:light-dark(#d9711c,#f0a050);--amber:#f2b632;--chip:light-dark(#edf3ea,#203026);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:Lexend,system-ui,sans-serif;font-weight:600;line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(28px,7vw,40px)}h2{font-size:22px}h3{font-size:17px}
+button{font:inherit;color:inherit}
+.top{position:sticky;top:0;z-index:20;background:var(--leafbg);color:#fff;padding:calc(10px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));display:flex;align-items:center;gap:10px}
+.top .brand{font-family:Lexend;font-weight:600;font-size:18px;flex:1;display:flex;align-items:center;gap:8px}
+.seedchip{background:rgba(255,255,255,.14);border:0;border-radius:99px;padding:8px 14px;min-height:40px;color:#fff;font-weight:700;cursor:pointer;display:flex;gap:8px;align-items:center}
+main{max-width:1120px;margin:0 auto;padding:0 max(14px,env(safe-area-inset-left))}
+section.view{display:none;padding:18px 0 28px}section.view.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+.mut{color:var(--mut)}.small{font-size:14px}.tiny{font-size:13px}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{background:none;border:0;padding:8px 2px 9px;min-height:60px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:700;color:var(--mut);cursor:pointer}
+.tabs button svg{width:24px;height:24px}
+.tabs button.on{color:var(--leaf)}.tabs button.on svg{transform:translateY(-1px)}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+/* home */
+.hero{background:var(--leafbg);color:#fff;border-radius:0 0 26px 26px;margin:0 calc(-1*max(14px,env(safe-area-inset-left)));padding:22px 20px 26px;display:grid;gap:14px}
+.hero p{margin:0;color:#d5e8d8;max-width:60ch}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:620px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.sp{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px;text-align:left;cursor:pointer;display:grid;gap:4px;min-height:44px}
+.sp.on{border-color:var(--leaf);box-shadow:0 0 0 3px color-mix(in srgb,var(--leaf) 25%,transparent)}
+.sp svg{width:54px;height:40px}.sp b{font-family:Lexend;font-weight:600;font-size:16px}.sp i{font-size:13px;color:var(--mut)}
+.tags{display:flex;flex-wrap:wrap;gap:6px}.tag{background:var(--chip);border-radius:99px;padding:3px 10px;font-size:13px;font-weight:700}
+.steps{display:grid;gap:10px;counter-reset:s}.steps div{display:flex;gap:12px;align-items:flex-start}
+.steps div::before{counter-increment:s;content:counter(s);flex:none;width:30px;height:30px;border-radius:50%;background:var(--chip);color:var(--leaf);font-weight:700;display:grid;place-items:center}
+/* simulator */
+.simgrid{display:grid;gap:14px}
+@media(min-width:900px){.simgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
+.scene{border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#cfe6f5}
+.scene svg{display:block;width:100%;height:auto}
+.player{display:flex;align-items:center;gap:10px;margin-top:12px}
+.pbtn{width:52px;height:52px;border-radius:50%;border:0;background:var(--leaf);color:var(--card);display:grid;place-items:center;cursor:pointer;flex:none}
+.pbtn svg{width:24px;height:24px}
+.ghost{border:1px solid var(--line);background:var(--card);border-radius:12px;min-height:44px;padding:0 12px;cursor:pointer;font-weight:700}
+input[type=range]{width:100%;accent-color:var(--leaf);height:32px}
+.stat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+@media(min-width:520px){.stat{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.stat div{background:var(--chip);border-radius:12px;padding:8px 10px}.stat b{display:block;font-size:20px;font-family:Lexend;white-space:nowrap}.stat span{font-size:13px;color:var(--mut)}
+.msg{border-left:5px solid var(--leaf);background:var(--chip);border-radius:12px;padding:12px 14px;margin-top:12px}
+.msg.warn{border-left-color:var(--bad)}
+.msg b{display:block;font-family:Lexend;font-weight:600;margin-bottom:2px}
+.ctl{display:grid;gap:14px}
+.ctl label{font-weight:700;display:flex;justify-content:space-between;gap:8px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--chip);border-radius:12px;padding:4px;gap:4px}
+.seg button{border:0;background:none;border-radius:9px;min-height:40px;font-weight:700;font-size:14px;cursor:pointer;padding:0 4px}
+.seg button.on{background:var(--card);color:var(--leaf);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.card-ticks{position:relative;height:18px;font-size:12px;color:var(--mut)}
+.card-ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.fig{position:relative;min-height:240px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig svg text{font:12px "Nunito Sans",sans-serif;fill:var(--mut)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin:8px 0}
+.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{width:16px;height:4px;border-radius:2px;display:inline-block}
+.src{font-size:13px;color:var(--mut);margin:6px 0 0}
+.gantt{position:relative;display:grid;gap:5px;margin-top:8px}
+.gr{display:grid;grid-template-columns:minmax(0,40%) minmax(0,1fr);gap:8px;align-items:center;font-size:13px;line-height:1.2}
+.gr .tr{position:relative;height:14px;background:var(--chip);border-radius:7px}
+.gr .br{position:absolute;top:0;bottom:0;border-radius:7px;background:color-mix(in srgb,var(--amber) 45%,transparent)}
+.gr.act .br{background:var(--amber)}.gr.act span{font-weight:700}
+.gr .now{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.gr.off{opacity:.5}
+/* learn */
+details.lc{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:10px}
+details.lc summary{list-style:none;cursor:pointer;padding:14px 16px;display:flex;gap:12px;align-items:center;min-height:56px}
+details.lc summary::-webkit-details-marker{display:none}
+details.lc summary b{font-family:Lexend;font-weight:600;flex:1}
+details.lc summary::after{content:"+";font-size:22px;color:var(--leaf);font-weight:700}
+details.lc[open] summary::after{content:"–"}
+.lc .bd{padding:0 16px 16px}.lc .bd p,.lc .bd li{max-width:68ch}.lc ul{padding-left:20px}
+.go{display:inline-flex;align-items:center;gap:6px;border:0;background:var(--leaf);color:var(--card);border-radius:12px;min-height:44px;padding:0 14px;font-weight:700;cursor:pointer;margin:4px 6px 0 0}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+/* quiz */
+.opt{display:block;width:100%;text-align:left;border:2px solid var(--line);background:var(--card);border-radius:14px;padding:12px 14px;min-height:48px;margin-top:8px;cursor:pointer;font-weight:600}
+.opt.ok{border-color:#2e7d32;background:color-mix(in srgb,#2e7d32 14%,var(--card))}.opt.no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--card))}
+.bar{height:8px;background:var(--chip);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--leaf);transition:width .3s}
+.install{display:none}.install.on{display:block}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="22" rx="8" ry="6" fill="#d9a14a"/><path d="M16 17V6" stroke="#9ccc65" stroke-width="3" stroke-linecap="round"/><ellipse cx="11" cy="8" rx="6" ry="3.4" fill="#9ccc65"/><ellipse cx="21" cy="8" rx="6" ry="3.4" fill="#9ccc65"/></svg>Semente Viva</div>
+  <button class="seedchip" id="chip" aria-label="Trocar semente"></button>
+</header>
+
+<main>
+<!-- INÍCIO -->
+<section class="view" id="v-inicio">
+  <div class="hero">
+    <h1>Da embebição à plântula, passo a passo</h1>
+    <p>Escolha uma semente, ajuste água, temperatura, luz e oxigênio e acompanhe nos gráficos do informe técnico como ela embebe, germina e cresce.</p>
+  </div>
+  <div class="card install" id="install" style="margin-top:14px">
+    <h3>Instale no seu celular</h3>
+    <p class="small mut" style="margin:6px 0 10px"><b>Android (Chrome):</b> menu ⋮ → <i>Instalar app</i> ou <i>Adicionar à tela inicial</i>.<br><b>iPhone (Safari):</b> botão Compartilhar → <i>Adicionar à Tela de Início</i>.</p>
+    <button class="go" id="installBtn" hidden>Instalar agora</button>
+  </div>
+  <h2 style="margin:20px 0 10px">1. Escolha a semente</h2>
+  <div class="grid" id="spgrid"></div>
+  <div class="card" style="margin-top:16px">
+    <h3 style="margin-bottom:10px">Como usar</h3>
+    <div class="steps">
+      <div><span><b>Germinação:</b> aperte ▶ e veja a semente no solo enquanto as curvas de teor de água, respiração, eventos metabólicos e massa seca são desenhadas.</span></div>
+      <div><span><b>Mude as condições</b> (temperatura, água, luz, estado da semente) e descubra por que a germinação acelera, atrasa ou nunca acontece.</span></div>
+      <div><span><b>Maturação:</b> percorra o caminho do zigoto à semente madura e encontre o ponto de maturidade fisiológica.</span></div>
+      <div><span><b>Aprender e Quiz:</b> revise o conteúdo do informe e teste seus conhecimentos.</span></div>
+    </div>
+  </div>
+  <p class="tiny mut">Conteúdo baseado em: Vieira, E. L.; Carvalho, Z. S. Fisiologia de sementes: Parte I – formação e germinação de sementes. Boletim Científico Agronômico do CCAAB/UFRB, v. 1, e2259, 2023. Os valores numéricos de cada espécie são aproximados, para fins didáticos.</p>
+</section>
+
+<!-- GERMINAÇÃO -->
+<section class="view" id="v-germinar">
+  <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px">
+    <div style="flex:1"><h2 id="gTitle"></h2><div class="tags" id="gTags" style="margin-top:6px"></div></div>
+  </div>
+  <div class="simgrid">
+    <div>
+      <div class="scene" id="scene" aria-label="Corte do solo com a semente"></div>
+      <div class="player">
+        <button class="pbtn" id="play" aria-label="Reproduzir"></button>
+        <div style="flex:1"><input type="range" id="time" min="0" max="480" value="0" aria-label="Tempo"><div class="tiny mut" id="timeLbl" style="display:flex;justify-content:space-between"><span>0 h</span><span>10 dias</span></div></div>
+        <button class="ghost" id="speed" aria-label="Velocidade">1×</button>
+      </div>
+      <div class="stat" id="stats"></div>
+      <div class="msg" id="msg"></div>
+    </div>
+    <div class="card ctl" style="margin:0">
+      <h3>Condições do ambiente</h3>
+      <div><label for="temp"><span>Temperatura</span><span id="tempV"></span></label><input type="range" id="temp" min="0" max="45" step="1" value="25"><div class="card-ticks" id="cardinals"></div></div>
+      <div><label>Água no substrato</label><div class="seg" id="agua"><button data-v="seco">Seco</button><button data-v="limitada">Pouca</button><button data-v="adequada">Adequada</button><button data-v="encharcado">Encharcado</button></div></div>
+      <div><label>Luz</label><div class="seg" id="luz"><button data-v="1">Claro</button><button data-v="0">Escuro</button></div></div>
+      <div><label>Estado da semente</label><div class="seg" id="estado"><button data-v="viavel">Viável</button><button data-v="dormente">Dormente</button><button data-v="morta">Morta</button></div></div>
+      <button class="ghost" id="reset">Restaurar condições ideais</button>
+    </div>
+  </div>
+  <div class="simgrid" style="margin-top:14px">
+    <div class="card" style="margin:0">
+      <h3>Teor de água e respiração</h3>
+      <div class="legend"><span><i style="background:var(--water)"></i>Teor de água (%)</span><span><i style="background:var(--resp)"></i>Atividade respiratória (relativa)</span></div>
+      <div class="fig" id="fW"></div>
+      <p class="src">Padrão trifásico de absorção de água (Fig. 4B do informe; Bewley e Black, 1978).</p>
+    </div>
+    <div class="card" style="margin:0">
+      <h3>Eventos metabólicos</h3>
+      <p class="tiny mut" style="margin:4px 0 0">Em destaque, o que está acontecendo agora na semente.</p>
+      <div class="gantt" id="gantt"></div>
+      <p class="src">Adaptado da Fig. 4A e 4C do informe (Bewley, 1997; Taiz et al., 2017).</p>
+    </div>
+    <div class="card" style="margin:0">
+      <h3>Transferência de reservas para o eixo embrionário</h3>
+      <div class="legend" id="mLeg"></div>
+      <div class="fig" id="fM"></div>
+      <p class="src">Massa seca em % da massa seca inicial da semente. Comportamento da Fig. 9 do informe (Vigna sp.; Mayer e Poljakoff-Mayber, 1975).</p>
+    </div>
+    <div class="card" style="margin:0">
+      <h3>Temperatura × germinação</h3>
+      <p class="tiny mut" style="margin:4px 0 8px">Velocidade relativa de germinação para a espécie escolhida. O ponto marca a temperatura atual.</p>
+      <div class="fig" id="fT" style="min-height:200px"></div>
+      <p class="src">Temperaturas cardeais: mínima, ótima e máxima (item 3.4.2 do informe).</p>
+    </div>
+  </div>
+</section>
+
+<!-- MATURAÇÃO -->
+<section class="view" id="v-maturar">
+  <h2>Formação e maturação da semente</h2>
+  <p class="mut small" style="margin:6px 0 12px">Arraste para acompanhar a semente desde o zigoto (logo após a fecundação) até a semente madura.</p>
+  <div class="simgrid">
+    <div>
+      <div class="scene" id="mscene" style="background:#e8f2e0"></div>
+      <div class="player">
+        <button class="pbtn" id="mplay" aria-label="Reproduzir"></button>
+        <div style="flex:1"><input type="range" id="mtime" min="0" max="100" value="0" aria-label="Desenvolvimento"><div class="tiny mut" style="display:flex;justify-content:space-between"><span>Zigoto</span><span>Semente madura</span></div></div>
+      </div>
+      <div class="stat" id="mstats"></div>
+      <div class="msg" id="mmsg"></div>
+    </div>
+    <div class="card" style="margin:0">
+      <h3>Modificações durante a maturação</h3>
+      <div class="legend" id="matLeg"></div>
+      <div class="fig" id="fMat" style="min-height:300px"></div>
+      <p class="src">Adaptado da Fig. 2 do informe (Carvalho e Nakagawa, 2000). Índices relativos (0–100); teor de água em %.</p>
+    </div>
+  </div>
+</section>
+
+<!-- APRENDER -->
+<section class="view" id="v-aprender">
+  <h2>Aprender</h2>
+  <p class="mut small" style="margin:6px 0 14px">Resumo do informe técnico. Toque num tema para abrir; os botões levam ao simulador já configurado.</p>
+  <div id="learn"></div>
+</section>
+
+<!-- QUIZ -->
+<section class="view" id="v-quiz">
+  <h2>Quiz</h2>
+  <p class="mut small" style="margin:6px 0 12px" id="qBest"></p>
+  <div class="card" id="quiz"></div>
+</section>
+</main>
+
+<nav class="tabs" id="tabs" aria-label="Navegação">
+  <button data-t="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21v-8"/><path d="M12 13c0-4 3-6 7-6 0 4-3 6-7 6z"/><path d="M12 15c0-3-2-5-6-5 0 3 2 5 6 5z"/><path d="M5 21h14"/></svg>Sementes</button>
+  <button data-t="germinar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 20h18"/><path d="M4 16l4-5 4 3 4-7 4 4"/></svg>Germinação</button>
+  <button data-t="maturar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><ellipse cx="12" cy="13" rx="6" ry="7"/><path d="M12 6V3"/><path d="M9 13h6"/></svg>Maturação</button>
+  <button data-t="aprender"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4z"/><path d="M20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"/></svg>Aprender</button>
+  <button data-t="quiz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14"/><path d="M12 17.5v.01"/></svg>Quiz</button>
+</nav>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const sm=x=>{x=clamp(x);return x*x*(3-2*x)};
+const lerp=(a,b,t)=>a+(b-a)*t;
+const store={get(k,d){try{const v=localStorage.getItem('sv_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('sv_'+k,JSON.stringify(v))}catch(e){}}};
+const ICON={play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>',pause:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>'};
+
+/* ---------- Espécies (valores aproximados, didáticos) ---------- */
+const SP={
+ feijao:{n:'Feijão',sci:'Phaseolus vulgaris',cl:'dicot',tp:'epigea',res:'Cotilédones',endo:'Exalbuminosa',comp:'Amido e proteínas',Wp:55,tauI:5,tII:30,tG:72,T:[10,28,37],cor:'#7a2a24',rx:20,ry:12,kid:1},
+ soja:{n:'Soja',sci:'Glycine max',cl:'dicot',tp:'epigea',res:'Cotilédones',endo:'Exalbuminosa',comp:'Proteínas e lipídios',Wp:52,tauI:5,tII:28,tG:72,T:[10,30,40],cor:'#dcc068',rx:15,ry:13},
+ milho:{n:'Milho',sci:'Zea mays',cl:'mono',tp:'hipogea',res:'Endosperma',endo:'Albuminosa',comp:'Amido',Wp:38,tauI:8,tII:40,tG:84,T:[10,30,41],cor:'#e8a93a',rx:15,ry:14,grain:1},
+ arroz:{n:'Arroz',sci:'Oryza sativa',cl:'mono',tp:'hipogea',res:'Endosperma',endo:'Albuminosa',comp:'Amido',Wp:32,tauI:9,tII:44,tG:90,T:[12,30,40],cor:'#c9a46a',rx:20,ry:7,o2:.35},
+ ervilha:{n:'Ervilha',sci:'Pisum sativum',cl:'dicot',tp:'hipogea',res:'Cotilédones',endo:'Exalbuminosa',comp:'Amido e proteínas',Wp:58,tauI:6,tII:32,tG:78,T:[5,22,32],cor:'#a9b95c',rx:14,ry:13},
+ alface:{n:'Alface',sci:'Lactuca sativa',cl:'dicot',tp:'epigea',res:'Cotilédones',endo:'Exalbuminosa',comp:'Lipídios e proteínas',Wp:50,tauI:3,tII:20,tG:60,T:[5,20,30],cor:'#5b5448',rx:14,ry:5,foto:1},
+ mamona:{n:'Mamona',sci:'Ricinus communis',cl:'dicot',tp:'epigea',res:'Endosperma',endo:'Albuminosa',comp:'Lipídios',Wp:40,tauI:12,tII:60,tG:96,T:[14,30,38],cor:'#6d4b3a',rx:18,ry:12,spots:1},
+ cebola:{n:'Cebola',sci:'Allium cepa',cl:'mono',tp:'epigea',res:'Endosperma',endo:'Albuminosa',comp:'Lipídios e proteínas',Wp:45,tauI:6,tII:48,tG:96,T:[3,20,30],cor:'#26221f',rx:11,ry:8}
+};
+const TMAX=240, DT=0.5;
+const IDEAL={agua:'adequada',luz:1,estado:'viavel'};
+let cur=store.get('sp','feijao'); if(!SP[cur])cur='feijao';
+let cond={temp:SP[cur].T[1],...IDEAL};
+let sim=null, ti=0, playing=false, speed=1, raf=0;
+
+function seedIcon(s,w=54,h=40){
+ const cx=w/2,cy=h/2,sc=Math.min(w/50,h/34);
+ let body=s.kid?`<path d="M${cx-s.rx*sc},${cy} C${cx-s.rx*sc},${cy-s.ry*1.5*sc} ${cx+s.rx*sc},${cy-s.ry*1.5*sc} ${cx+s.rx*sc},${cy} C${cx+s.rx*sc},${cy+s.ry*1.2*sc} ${cx+4*sc},${cy+s.ry*.4*sc} ${cx},${cy+s.ry*.5*sc} C${cx-4*sc},${cy+s.ry*.4*sc} ${cx-s.rx*sc},${cy+s.ry*1.2*sc} ${cx-s.rx*sc},${cy}z" fill="${s.cor}"/>`
+  :s.grain?`<path d="M${cx},${cy+s.ry*sc} C${cx-s.rx*1.1*sc},${cy+s.ry*.6*sc} ${cx-s.rx*sc},${cy-s.ry*sc} ${cx},${cy-s.ry*sc} C${cx+s.rx*sc},${cy-s.ry*sc} ${cx+s.rx*1.1*sc},${cy+s.ry*.6*sc} ${cx},${cy+s.ry*sc}z" fill="${s.cor}"/>`
+  :`<ellipse cx="${cx}" cy="${cy}" rx="${s.rx*sc}" ry="${s.ry*sc}" fill="${s.cor}"/>`;
+ if(s.spots)body+=[[-6,-3],[4,2],[-1,4],[7,-4],[-8,3]].map(([x,y])=>`<circle cx="${cx+x*sc}" cy="${cy+y*sc}" r="${1.6*sc}" fill="#d8c3a5" opacity=".8"/>`).join('');
+ body+=`<ellipse cx="${cx-s.rx*.35*sc}" cy="${cy-s.ry*.4*sc}" rx="${s.rx*.3*sc}" ry="${Math.max(1.2,s.ry*.18*sc)}" fill="#fff" opacity=".28"/>`;
+ return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">${body}</svg>`;
+}
+const tipoTxt=s=>(s.cl==='dicot'?'Dicotiledônea':'Monocotiledônea');
+const germTxt=s=>(s.tp==='epigea'?'Epígea':'Hipógea');
+
+/* ---------- Modelo de germinação ---------- */
+function fTemp(s,T){const[a,o,b]=s.T;if(T<=a||T>=b)return 0;return T<o?(T-a)/(o-a):(b-T)/(b-o)}
+function simulate(s,c){
+ const Wd=10,Wmax=Math.min(92,s.Wp+32),N=Math.round(TMAX/DT);
+ const Wt=c.agua==='seco'?Wd:c.agua==='limitada'?Wd+(s.Wp-Wd)*.8:s.Wp;
+ const fT=fTemp(s,c.temp), fW=c.agua==='seco'?0:c.agua==='limitada'?.45:1;
+ const fO2=c.agua==='encharcado'?(s.o2||0):1, fL=(s.foto&&!+c.luz)?0:1;
+ const viable=c.estado!=='morta', dorm=c.estado==='dormente';
+ const kT=clamp(Math.pow(1.7,(c.temp-25)/10),.25,1.6);
+ const tau=s.tauI/kT*(viable?1:.8)*(c.agua==='limitada'?1.6:1);
+ const m=fT*fW*fO2*fL*(viable?1:0);
+ let W=Wd,P=0,G=0,germ=false,t1=null,tp=null;const out={W:[],R:[],G:[],P:[],ph:[],t1:null,tp:null,m,fT,fO2,fL,viable,dorm,Wd,Wt,Wmax};
+ for(let i=0;i<=N;i++){const t=i*DT;
+  if(!germ){
+   if(i>0)W+=(Wt-W)*(1-Math.exp(-DT/tau));
+   if(t1===null&&c.agua!=='seco'&&W>=Wd+.9*(Wt-Wd))t1=t;
+   const fr=(W-Wd)/(s.Wp-Wd);
+   if(fr>.5&&viable){P+=m*DT/s.tII;if(dorm)P=Math.min(P,.6)}
+   if(P>=1){germ=true;tp=t}
+  }else{G=Math.min(1,G+fT*fO2*(c.agua==='limitada'?.5:1)*DT/s.tG);W=s.Wp+(Wmax-s.Wp)*(1-Math.exp(-3*G))}
+  const fr=clamp((W-Wd)/(s.Wp-Wd));
+  let R;
+  if(c.agua==='seco')R=2;
+  else if(!viable)R=3*fr;
+  else{const base=germ?45+55*G:(t1===null?38*fr:38+8*Math.min(1,P));R=base*(.3+.7*Math.max(fT,.12))*(fO2<1?.2+.8*fO2:1)}
+  out.W.push(W);out.R.push(R);out.G.push(G);out.P.push(P);
+  out.ph.push(c.agua==='seco'?0:germ?3:(t1===null?1:2));
+ }
+ out.t1=t1;out.tp=tp;return out;
+}
+function masses(G,P){
+ return{res:100-3*Math.min(P,1)-82*sm(G),a:9*sm(G*1.8),b:30*sm((G-.12)/.7),c:9*sm((G-.35)/.6),d:7*sm((G-.55)/.45)};
+}
+function partNames(s){
+ if(s.cl==='mono')return['Raiz primária','Coleóptilo / plúmula','Raízes seminais','Folhas'];
+ if(s.tp==='hipogea')return['Radícula','Epicótilo','Hipocótilo','Folhas primárias'];
+ return['Radícula','Hipocótilo','Epicótilo','Folhas primárias'];
+}
+const MCOL=['#8d6e63','#e08a2b','#2e7d32','#00897b','#9ccc65'];
+
+/* ---------- Cena do solo ---------- */
+function scene(s,i){
+ const W=sim.W[i],G=sim.G[i],ph=sim.ph[i],germ=ph===3;
+ const fr=clamp((W-sim.Wd)/(s.Wp-sim.Wd)), sw=1+.22*fr, dead=!sim.viable;
+ const light=+cond.luz, wet=cond.agua==='encharcado', dry=cond.agua==='seco';
+ const SY=110, cx=232, cy=168;
+ const rx=s.rx*1.15*sw, ry=s.ry*1.15*sw;
+ const seedCol=dead?'#8a8580':s.cor;
+ const green='#5aa845', dgreen='#2f7d32';
+ let o=`<svg viewBox="0 0 360 250" role="img" aria-label="Semente de ${s.n} no solo">
+ <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${light?'#bfe0f5':'#1d2a44'}"/><stop offset="1" stop-color="${light?'#e8f4fb':'#36456a'}"/></linearGradient>
+ <linearGradient id="soil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${dry?'#a7835c':'#7a5534'}"/><stop offset="1" stop-color="${dry?'#8c6a46':'#4e3420'}"/></linearGradient></defs>
+ <rect width="360" height="${SY}" fill="url(#sky)"/>`;
+ o+=light?`<circle cx="318" cy="34" r="16" fill="#ffd54a"/><circle cx="318" cy="34" r="24" fill="#ffd54a" opacity=".25"/>`:`<path d="M322 22a14 14 0 1 0 8 24 11 11 0 0 1-8-24z" fill="#e9edf7"/>`;
+ o+=`<rect y="${SY}" width="360" height="${250-SY}" fill="url(#soil)"/>`;
+ o+=[[30,140],[80,200],[120,130],[260,150],[300,210],[330,135],[60,235],[230,228],[150,240]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="5" ry="3" fill="#000" opacity=".12"/>`).join('');
+ if(wet)o+=`<rect y="${SY-6}" width="360" height="${256-SY}" fill="#2f7fd0" opacity=".28"/><path d="M0 ${SY-6} q15 -4 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0" fill="none" stroke="#9fd0ff" stroke-width="2"/>`;
+ if(dry)o+=`<path d="M40 ${SY} l8 14 l-5 10 M210 ${SY} l-6 12 l8 9 M300 ${SY} l5 16" stroke="#5e4329" stroke-width="1.5" fill="none"/>`;
+ // raízes
+ if(germ){
+  const L=8+82*clamp(G*1.7), ty=cy+ry*.6;
+  o+=`<path d="M${cx},${ty} Q${cx-6},${ty+L*.5} ${cx+3},${ty+L}" stroke="#f3e6c8" stroke-width="${3+2*G}" fill="none" stroke-linecap="round"/>`;
+  if(G>.35){const k=clamp((G-.35)/.5);for(let j=1;j<=4;j++){const yy=ty+L*j/5,ll=14*k*(1-j/6);o+=`<path d="M${cx-1},${yy} l${-ll},${ll*.5} M${cx+1},${yy+4} l${ll},${ll*.45}" stroke="#efe0bf" stroke-width="1.5" stroke-linecap="round"/>`}}
+  if(s.cl==='mono'&&G>.3){const k=clamp((G-.3)/.6)*40;o+=`<path d="M${cx-6},${ty-2} q-14 ${k*.5} -22 ${k}" stroke="#f3e6c8" stroke-width="2.5" fill="none"/><path d="M${cx+6},${ty-2} q14 ${k*.5} 22 ${k}" stroke="#f3e6c8" stroke-width="2.5" fill="none"/>`}
+ }
+ // parte aérea
+ const g2=germ?sm((G-.06)/.6):0;
+ let seedAt=[cx,cy],seedShow=true;
+ if(germ&&s.tp==='epigea'){
+  const topY=lerp(cy-ry,SY-46,g2), hook=g2<.62;
+  if(s.cl==='mono'){ // cebola: cotilédone em "joelho"
+   const bend=hook?22*(1-g2):0;
+   o+=`<path d="M${cx},${cy-ry*.3} C${cx},${topY+20} ${cx+bend},${topY-bend} ${cx+bend*1.2},${topY+bend*1.3}" stroke="${green}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
+   seedAt=[cx+bend*1.2,topY+bend*1.3];seedShow=g2<.9;
+   if(G>.75)o+=`<path d="M${cx},${topY+30} q6 -30 14 -${30*clamp((G-.75)/.25)+8}" stroke="${dgreen}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+   if(seedShow)o+=`<ellipse cx="${seedAt[0]}" cy="${seedAt[1]}" rx="6" ry="4" fill="${seedCol}"/>`;
+   seedShow=false;
+  }else{
+   const tx=hook?cx+16*(1-g2/.62)+8:cx, tyc=hook?topY+16:topY;
+   o+=hook?`<path d="M${cx},${cy+ry*.6} C${cx-4},${topY+30} ${cx-2},${topY-10} ${tx},${tyc}" stroke="#cfe3a8" stroke-width="5" fill="none" stroke-linecap="round"/>`
+          :`<path d="M${cx},${cy+ry*.6} Q${cx-5},${(cy+topY)/2} ${cx},${topY}" stroke="#a5cf72" stroke-width="5.5" fill="none" stroke-linecap="round"/>`;
+   const cotC=dead?seedCol:`color-mix(in srgb,${s.cor} ${Math.round(100*(1-g2))}%,${green})`;
+   if(hook){o+=`<g transform="translate(${tx} ${tyc}) rotate(70)"><ellipse rx="${rx*.95}" ry="${ry*.95}" fill="${cotC}"/></g>`}
+   else{
+    const open=clamp((g2-.62)/.3);
+    o+=`<g transform="translate(${cx} ${topY})"><ellipse cx="${-13-6*open}" cy="${-2}" rx="${rx*.75}" ry="${ry*.6}" transform="rotate(${-10-25*open})" fill="${cotC}"/><ellipse cx="${13+6*open}" cy="${-2}" rx="${rx*.75}" ry="${ry*.6}" transform="rotate(${10+25*open})" fill="${cotC}"/>`;
+    if(G>.6){const k=clamp((G-.6)/.4);o+=`<path d="M0 -4 V${-8-16*k}" stroke="#7cb342" stroke-width="3"/><path d="M0 ${-8-16*k} q${-20*k} ${-4-10*k} ${-26*k} ${-18*k} q${16*k} ${-2*k} ${26*k} ${18*k}z" fill="${dgreen}"/><path d="M0 ${-8-16*k} q${20*k} ${-4-10*k} ${26*k} ${-18*k} q${-16*k} ${-2*k} ${-26*k} ${18*k}z" fill="${dgreen}"/>`}
+    o+=`</g>`;
+   }
+   seedShow=false;
+  }
+ }
+ if(germ&&s.tp==='hipogea'){
+  const h=g2*(cy-ry*.5-(SY-48)), top=cy-ry*.5-h;
+  if(s.cl==='mono'){
+   o+=`<path d="M${cx+4},${cy-ry*.5} L${cx+4},${top}" stroke="#e9e2a8" stroke-width="6" stroke-linecap="round"/>`;
+   if(G>.5&&top<SY){const k=clamp((G-.5)/.5);o+=`<path d="M${cx+4},${top} q-2 ${-30*k} ${-16*k} ${-48*k}" stroke="${dgreen}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M${cx+4},${top} q4 ${-24*k} ${18*k} ${-34*k}" stroke="${green}" stroke-width="4" fill="none" stroke-linecap="round"/>`}
+  }else{
+   const hook=top>SY-8;
+   o+=`<path d="M${cx+3},${cy-ry*.6} L${cx+3},${top}" stroke="#bcd98a" stroke-width="4.5" stroke-linecap="round"/>`;
+   if(hook)o+=`<path d="M${cx+3},${top} q0 -8 8 -6" stroke="#bcd98a" stroke-width="4.5" fill="none" stroke-linecap="round"/>`;
+   else{const k=clamp((G-.5)/.5);o+=`<g transform="translate(${cx+3} ${top})"><path d="M0 0 q${-22*k} ${-6*k} ${-28*k} ${-18*k} q${16*k} ${-2*k} ${28*k} ${18*k}z" fill="${dgreen}"/><path d="M0 -6 q${22*k} ${-6*k} ${28*k} ${-18*k} q${-16*k} ${-2*k} ${-28*k} ${18*k}z" fill="${green}"/></g>`}
+  }
+ }
+ if(seedShow){
+  if(s.grain)o+=`<path d="M${cx},${cy+ry} C${cx-rx*1.1},${cy+ry*.6} ${cx-rx},${cy-ry} ${cx},${cy-ry} C${cx+rx},${cy-ry} ${cx+rx*1.1},${cy+ry*.6} ${cx},${cy+ry}z" fill="${seedCol}"/><path d="M${cx},${cy+ry*.8} q-5 -8 0 -16" stroke="#f6e7b8" stroke-width="4" fill="none" opacity=".8"/>`;
+  else o+=`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${seedCol}"/>`;
+  if(s.spots)o+=[[-7,-3],[5,2],[-1,5],[8,-4]].map(([x,y])=>`<circle cx="${cx+x*sw}" cy="${cy+y*sw}" r="2" fill="#d8c3a5" opacity=".8"/>`).join('');
+  o+=`<ellipse cx="${cx-rx*.35}" cy="${cy-ry*.45}" rx="${rx*.3}" ry="${Math.max(1.5,ry*.2)}" fill="#fff" opacity=".3"/>`;
+ }
+ // gotas de água na fase I
+ if(ph===1||(ph===2&&fr<.98)){const a=ph===1?.9:.4;[[-34,-14],[30,-18],[-28,16],[36,12],[0,-28]].forEach(([x,y],j)=>{const r=(ti*0.7+j*7)%14;o+=`<path d="M${cx+x} ${cy+y+r*.3-4} q3 4 0 6 q-3 -2 0 -6z" fill="#7cc4ff" opacity="${a*(1-r/14)}"/>`})}
+ // rótulos
+ const day=Math.floor(i*DT/24), hh=Math.round(i*DT);
+ o+=`<g font-family="Lexend,sans-serif" font-size="13"><rect x="10" y="10" rx="9" width="84" height="26" fill="#fff" opacity=".85"/><text x="52" y="28" text-anchor="middle" fill="#17231a">${cond.temp} °C</text>
+ <rect x="102" y="10" rx="9" width="118" height="26" fill="#fff" opacity=".85"/><text x="161" y="28" text-anchor="middle" fill="#17231a">${hh} h · dia ${day}</text>`;
+ const PH=['Semente seca','Fase I · embebição','Fase II · germinação','Fase III · crescimento'];
+ o+=`<rect x="10" y="216" rx="9" width="${PH[ph].length*7.4+18}" height="26" fill="#1f5130" opacity=".92"/><text x="19" y="234" fill="#fff">${PH[ph]}</text></g>`;
+ if(dead)o+=`<text x="350" y="236" text-anchor="end" font-size="12" fill="#f4e7d4" font-family="Nunito Sans">semente morta</text>`;
+ if(sim.dorm)o+=`<text x="350" y="236" text-anchor="end" font-size="12" fill="#f4e7d4" font-family="Nunito Sans">semente dormente</text>`;
+ return o+'</svg>';
+}
+
+/* ---------- Gráficos ---------- */
+function frame(el,draw){const s=document.createElementNS('http://www.w3.org/2000/svg','svg');el.appendChild(s);const f=()=>{const W=el.clientWidth,H=el.clientHeight;if(W>0)s.innerHTML=draw(W,H)};new ResizeObserver(f).observe(el);return f}
+function axes(W,H,L,R,T,B,xmax,xstep,xfmt,ylabL,ylabR){
+ let o='';const x=v=>L+v/xmax*(W-L-R),y=v=>T+(1-v/100)*(H-T-B);
+ for(let v=0;v<=100;v+=20)o+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`;
+ const step=W<520?xstep*2:xstep;
+ for(let v=0;v<=xmax+1e-6;v+=step)o+=`<text x="${x(v)}" y="${H-B+16}" text-anchor="middle">${xfmt(v)}</text>`;
+ if(ylabL)o+=`<text x="12" y="${T+(H-T-B)/2}" transform="rotate(-90 12 ${T+(H-T-B)/2})" text-anchor="middle">${ylabL}</text>`;
+ return{o,x,y};
+}
+const line=(pts,css,extra='')=>`<polyline points="${pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" fill="none" style="${css}" stroke-linejoin="round" stroke-linecap="round" ${extra}/>`;
+
+const drawW=frame($('#fW'),(W,H)=>{
+ const L=46,R=12,T=24,B=26;const{o,x,y}=axes(W,H,L,R,T,B,TMAX,24,v=>v+'h','Teor de água (%)');let s='';
+ const end=TMAX,t1=sim.t1,tp=sim.tp;
+ const bands=[[0,t1??end,'I'],[t1,tp??end,'II'],[tp,end,'III']];
+ const fills=['color-mix(in srgb,var(--water) 10%,transparent)','color-mix(in srgb,var(--amber) 12%,transparent)','color-mix(in srgb,#2e7d32 12%,transparent)'];
+ bands.forEach(([a,b,l],j)=>{if(a==null||cond.agua==='seco')return;s+=`<rect x="${x(a)}" y="${T}" width="${Math.max(0,x(b)-x(a))}" height="${H-T-B}" style="fill:${fills[j]}"/>`;if(x(b)-x(a)>8)s+=`<text x="${(x(a)+x(b))/2}" y="${T-8}" text-anchor="middle" style="font-weight:700;fill:var(--ink)">${x(b)-x(a)>44?'Fase ':''}${l}</text>`});
+ const pw=sim.W.map((v,i)=>[x(i*DT),y(v)]),pr=sim.R.map((v,i)=>[x(i*DT),y(v)]);
+ s+=line(pw,'stroke:var(--water);stroke-width:2;opacity:.25')+line(pr,'stroke:var(--resp);stroke-width:2;opacity:.25','stroke-dasharray="5 4"');
+ s+=line(pw.slice(0,ti+1),'stroke:var(--water);stroke-width:3')+line(pr.slice(0,ti+1),'stroke:var(--resp);stroke-width:2.5','stroke-dasharray="5 4"');
+ if(tp!=null)s+=`<line x1="${x(tp)}" x2="${x(tp)}" y1="${T}" y2="${H-B}" style="stroke:#2e7d32" stroke-dasharray="3 3"/><text x="${x(tp)+4}" y="${H-B-6}" style="fill:#2e7d32;font-weight:700">protrusão</text>`;
+ const cx=x(ti*DT);s+=`<line x1="${cx}" x2="${cx}" y1="${T}" y2="${H-B}" style="stroke:var(--ink)" stroke-width="1.5"/><circle cx="${cx}" cy="${y(sim.W[ti])}" r="5.5" style="fill:var(--water);stroke:var(--card)" stroke-width="2"/><circle cx="${cx}" cy="${y(sim.R[ti])}" r="4.5" style="fill:var(--resp);stroke:var(--card)" stroke-width="2"/>`;
+ return o+s;
+});
+const drawM=frame($('#fM'),(W,H)=>{
+ const L=46,R=12,T=12,B=26,xd=TMAX/24;const{o,x,y}=axes(W,H,L,R,T,B,xd,1,v=>'d'+v,'% massa seca');let s='';
+ const keys=['res','a','b','c','d'];
+ const ser=keys.map(()=>[]);sim.G.forEach((g,i)=>{const m=masses(g,sim.P[i]);keys.forEach((k,j)=>ser[j].push([x(i*DT/24),y(m[k])]))});
+ ser.forEach((p,j)=>{s+=line(p,`stroke:${MCOL[j]};stroke-width:2;opacity:.22`)+line(p.slice(0,ti+1),`stroke:${MCOL[j]};stroke-width:3`)});
+ const cx=x(ti*DT/24);s+=`<line x1="${cx}" x2="${cx}" y1="${T}" y2="${H-B}" style="stroke:var(--ink)" stroke-width="1.5"/>`;
+ return o+s;
+});
+const drawT=frame($('#fT'),(W,H)=>{
+ const s0=SP[cur],L=46,R=12,T=30,B=26;const x=v=>L+v/45*(W-L-R),y=v=>T+(1-v)*(H-T-B);let o='';
+ for(let v=0;v<=45;v+=W<520?10:5)o+=`<text x="${x(v)}" y="${H-B+16}" text-anchor="middle">${v}°</text>`;
+ [0,.5,1].forEach(v=>o+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v===1?'máx':v===0?'0':''}</text>`);
+ const pts=[];for(let t=0;t<=45;t+=.5)pts.push([x(t),y(fTemp(s0,t))]);
+ o+=`<path d="M${pts.map(p=>p.join(',')).join(' L')} L${x(45)},${y(0)} L${x(0)},${y(0)}z" style="fill:color-mix(in srgb,var(--leaf) 16%,transparent)"/>`+line(pts,'stroke:var(--leaf);stroke-width:2.5');
+ const[a,op,b]=s0.T;[[a,'mín'],[op,'ótima'],[b,'máx']].forEach(([v,l])=>o+=`<line x1="${x(v)}" x2="${x(v)}" y1="${T}" y2="${H-B}" stroke="var(--mut)" stroke-dasharray="3 3"/><text x="${x(v)}" y="${T-10}" text-anchor="middle" style="fill:var(--ink);font-weight:700">${l}</text>`);
+ o+=`<circle cx="${x(cond.temp)}" cy="${y(fTemp(s0,cond.temp))}" r="7" style="fill:var(--amber);stroke:var(--card)" stroke-width="2"/>`;
+ return o;
+});
+
+/* ---------- Eventos (Fig. 4A/4C) ---------- */
+function events(){
+ const t1=sim.t1??TMAX,tp=sim.tp,end=TMAX,v=sim.viable&&cond.agua!=='seco',met=sim.m>0;
+ const mid=tp??end;
+ const E=[
+  ['Embebição (entrada de água)',cond.agua==='seco'?null:[0,t1]],
+  ['Respiração e reparo mitocondrial',v&&sim.fO2>0?[t1*.1,end]:v?[t1*.1,t1*.6]:null],
+  ['Reparo de DNA',v?[t1*.2,t1+(mid-t1)*.5]:null],
+  ['Tradução/degradação de mRNAs estocados',v?[t1*.3,t1+(mid-t1)*.35]:null],
+  ['Síntese de novas enzimas e proteínas',v&&met?[t1*.6,end]:null],
+  ['Digestão e translocação de reservas',v&&met?[t1*.85,end]:null],
+  ['Síntese de DNA',tp!=null?[tp-(tp-t1)*.25,end]:null],
+  ['Protrusão da radícula (expansão celular)',tp!=null?[tp-2,tp+8]:null],
+  ['Divisão celular',tp!=null?[tp,end]:null],
+  ['Mobilização principal de reservas',tp!=null?[tp+6,end]:null],
+  ['Crescimento da plântula',tp!=null?[tp+8,end]:null]];
+ const now=ti*DT,pc=v=>(v/TMAX*100).toFixed(2)+'%';
+ $('#gantt').innerHTML=E.map(([l,r])=>{const act=r&&now>=r[0]&&now<=r[1];return`<div class="gr ${act?'act':''} ${r?'':'off'}"><span>${l}</span><div class="tr">${r?`<i class="br" style="left:${pc(r[0])};width:${pc(Math.max(1,r[1]-r[0]))}"></i>`:''}<i class="now" style="left:${pc(now)}"></i></div></div>`}).join('');
+}
+
+/* ---------- Mensagens explicativas ---------- */
+function explain(){
+ const s=SP[cur],ph=sim.ph[ti],warn=[];
+ if(cond.agua==='seco')return['Sem água, sem germinação','A semente permanece seca e em repouso (quiescência). Sem o gradiente de potencial hídrico entre substrato e semente, não há embebição e o metabolismo não é reativado.',1];
+ if(!sim.viable)return[ph===1?'Embebição mesmo sem vida':'Semente morta: não germina','A embebição é um processo físico: ocorre até em tecidos mortos, e sementes deterioradas absorvem água mais rápido (membranas mais permeáveis). Mas não há respiração nem síntese de enzimas, então a semente nunca passa para a fase III.',1];
+ if(sim.dorm&&ph>=2)return['Semente dormente','Ela embebe e ativa parte do metabolismo, mas bloqueios internos (inibidores, imaturidade do embrião, tegumento) impedem a protrusão da radícula. A dormência é causada por fatores intrínsecos à semente.',1];
+ if(ph>=1&&sim.fT===0)warn.push(cond.temp<=s.T[0]?`${cond.temp} °C está abaixo da temperatura mínima (${s.T[0]} °C): a semente embebe, mas a atividade enzimática não é suficiente para germinar. Ela não morre; fica quiescente.`:`${cond.temp} °C está acima da temperatura máxima (${s.T[2]} °C): não há germinação, embora a semente não morra de imediato.`);
+ if(cond.agua==='encharcado'&&ph>=1)warn.push(s.o2?'Solo encharcado reduz o oxigênio. O arroz tolera melhor a falta de O₂ e ainda germina, porém mais devagar.':'Solo encharcado: falta oxigênio para a respiração aeróbica (glicólise, ciclo de Krebs e cadeia de elétrons). Sem ATP suficiente, a germinação é interrompida.');
+ if(sim.fL===0&&ph>=1)warn.push('A alface é fotoblástica positiva: precisa de luz, percebida pelo fitocromo na semente embebida. No escuro, ela embebe mas não germina.');
+ if(warn.length&&ph<3)return['Condição limitante',warn.join(' '),1];
+ const T={1:['Fase I · reidratação',`Absorção intensa e rápida de água, puxada pela diferença de potencial hídrico. Predominam processos físicos: o tegumento amolece, há lixiviação de solutos e a respiração aumenta. ${s.cl==='dicot'?'Dicotiledôneas absorvem 35–40% de água a mais em 1–2 h.':'Monocotiledôneas aumentam 25–30% de água em 1–2 h.'}`],
+  2:['Fase II · germinação',`A absorção de água quase para (platô), mas o metabolismo é intenso: síntese de novo mRNA e enzimas, digestão das reservas ${s.res==='Endosperma'?'do endosperma':'dos cotilédones'} e transporte de solutos simples ao eixo embrionário. Ainda é reversível.${cond.agua==='limitada'?' Com pouca água, esta fase se alonga.':''}`],
+  3:['Fase III · crescimento',`A radícula rompeu o tegumento (protrusão): agora a água e a respiração voltam a subir. As reservas migram para o eixo embrionário${s.tp==='epigea'?', e o hipocótilo se alonga levando os cotilédones acima do solo (germinação epígea)':', e só a plúmula sai do solo; os cotilédones/reserva ficam enterrados (germinação hipógea)'}. Esta fase é irreversível e intolerante à dessecação.`]};
+ return[...T[ph],0];
+}
+function stats(){
+ const s=SP[cur],m=masses(sim.G[ti],sim.P[ti]);
+ const tp=sim.tp;
+ $('#stats').innerHTML=[[sim.W[ti].toFixed(0)+'%','Teor de água'],[tp!=null?Math.round(tp)+' h':'—','Protrusão da radícula'],[Math.round(sim.R[ti]),'Respiração (rel.)'],[m.res.toFixed(0)+'%',s.res+' (reserva)']].map(([b,l])=>`<div><b>${b}</b><span>${l}</span></div>`).join('');
+ const[t,x,w]=explain();const el=$('#msg');el.className='msg'+(w?' warn':'');el.innerHTML='';const b=document.createElement('b');b.textContent=t;el.append(b,document.createTextNode(x));
+}
+
+/* ---------- Render germinação ---------- */
+function renderG(){
+ $('#scene').innerHTML=scene(SP[cur],ti);
+ $('#time').value=ti;drawW();drawM();events();stats();
+}
+function recompute(){sim=simulate(SP[cur],cond);ti=Math.min(ti,sim.W.length-1);syncCtl();renderG();drawT()}
+function syncCtl(){
+ const s=SP[cur];
+ $('#tempV').textContent=cond.temp+' °C';$('#temp').value=cond.temp;
+ [['agua',cond.agua],['luz',String(+cond.luz)],['estado',cond.estado]].forEach(([id,v])=>$$('#'+id+' button').forEach(b=>b.classList.toggle('on',b.dataset.v===v)));
+ const p=v=>(v/45*100)+'%';$('#cardinals').innerHTML=[[s.T[0],'mín'],[s.T[1],'ótima'],[s.T[2],'máx']].map(([v,l])=>`<span style="left:${p(v)}">${l} ${v}°</span>`).join('');
+ $('#gTitle').textContent=s.n+' ';const sci=document.createElement('i');sci.className='mut';sci.style.fontSize='15px';sci.style.fontFamily='Nunito Sans';sci.textContent=s.sci;$('#gTitle').append(sci);
+ $('#gTags').innerHTML=[tipoTxt(s),'Germinação '+germTxt(s).toLowerCase(),s.endo,'Reserva: '+s.comp.toLowerCase()].concat(s.foto?['Fotoblástica positiva']:[]).map(t=>`<span class="tag">${t}</span>`).join('');
+ const nm=partNames(s);$('#mLeg').innerHTML=[s.res+' (reserva)',...nm].map((l,j)=>`<span><i style="background:${MCOL[j]}"></i>${l}</span>`).join('');
+ $('#chip').innerHTML=seedIcon(s,26,20)+s.n;
+}
+function setPlay(p){playing=p;$('#play').innerHTML=p?ICON.pause:ICON.play;$('#play').setAttribute('aria-label',p?'Pausar':'Reproduzir');
+ cancelAnimationFrame(raf);if(!p)return;let last=performance.now(),acc=0;
+ const step=now=>{acc+=(now-last)/1000*12*speed;last=now;const n=Math.floor(acc);if(n){acc-=n;ti=Math.min(sim.W.length-1,ti+n);renderG()}if(ti>=sim.W.length-1){setPlay(false);return}raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)}
+$('#play').onclick=()=>{if(ti>=sim.W.length-1)ti=0;setPlay(!playing)};
+$('#speed').onclick=()=>{speed=speed===1?2:speed===2?4:1;$('#speed').textContent=speed+'×'};
+$('#time').oninput=e=>{ti=+e.target.value;renderG()};
+$('#temp').oninput=e=>{cond.temp=+e.target.value;recompute()};
+['agua','luz','estado'].forEach(id=>$('#'+id).onclick=e=>{const b=e.target.closest('button');if(!b)return;cond[id]=id==='luz'?+b.dataset.v:b.dataset.v;recompute()});
+$('#reset').onclick=()=>{cond={temp:SP[cur].T[1],...IDEAL};ti=0;recompute()};
+
+/* ---------- Seleção de semente ---------- */
+function renderPicker(){
+ $('#spgrid').innerHTML=Object.entries(SP).map(([k,s])=>`<button class="sp ${k===cur?'on':''}" data-k="${k}">${seedIcon(s)}<b>${s.n}</b><i>${s.sci}</i><span class="tiny">${tipoTxt(s)} · ${germTxt(s)}</span></button>`).join('');
+}
+function pick(k){cur=k;store.set('sp',k);cond={temp:SP[k].T[1],...IDEAL};ti=0;setPlay(false);renderPicker();recompute()}
+$('#spgrid').onclick=e=>{const b=e.target.closest('.sp');if(!b)return;pick(b.dataset.k);go('germinar');setTimeout(()=>setPlay(true),350)};
+$('#chip').onclick=()=>go('inicio');
+
+/* ---------- Maturação (Fig. 2) ---------- */
+const MAT=[
+ ['Teor de água (%)','var(--water)',x=>x<.1?80+8*x/.1:x<.65?88-43*sm((x-.1)/.55):x<.88?45-30*sm((x-.65)/.23):15],
+ ['Matéria seca','#6d4c41',x=>x<.65?100*sm(x/.65):100-3*sm((x-.65)/.35)],
+ ['Tamanho','#2e7d32',x=>x<.45?100*sm(x/.45):100-22*sm((x-.45)/.55)],
+ ['Germinação','#d81b60',x=>x<.22?0:x<.6?100*sm((x-.22)/.38):100-4*sm((x-.85)/.15)],
+ ['Vigor','#e0a000',x=>x<.3?0:x<.65?100*sm((x-.3)/.35):100-25*sm((x-.65)/.35)]];
+let mx=0,mplaying=false,mraf=0;
+const drawMat=frame($('#fMat'),(W,H)=>{
+ const L=40,R=12,T=14,B=30;const x=v=>L+v*(W-L-R),y=v=>T+(1-v/100)*(H-T-B);let o='';
+ for(let v=0;v<=100;v+=20)o+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`;
+ o+=`<rect x="${x(.6)}" y="${T}" width="${x(.7)-x(.6)}" height="${H-T-B}" style="fill:color-mix(in srgb,var(--amber) 22%,transparent)"/><text x="${x(.65)}" y="${H-B+16}" text-anchor="middle" style="fill:var(--ink);font-weight:700">PMS</text><text x="${L}" y="${H-B+16}">zigoto</text><text x="${W-R}" y="${H-B+16}" text-anchor="end">madura</text>`;
+ MAT.forEach(([l,c,f])=>{const p=[];for(let v=0;v<=1.0001;v+=.01)p.push([x(v),y(f(v))]);const k=Math.round(mx*100);o+=line(p,`stroke:${c};stroke-width:2;opacity:.22`)+line(p.slice(0,k+1),`stroke:${c};stroke-width:3`);o+=`<circle cx="${x(mx)}" cy="${y(f(mx))}" r="4.5" style="fill:${c};stroke:var(--card)" stroke-width="2"/>`});
+ o+=`<line x1="${x(mx)}" x2="${x(mx)}" y1="${T}" y2="${H-B}" style="stroke:var(--ink)" stroke-width="1.5"/>`;
+ return o;
+});
+$('#matLeg').innerHTML=MAT.map(([l,c])=>`<span><i style="background:${c}"></i>${l}</span>`).join('');
+function mscene(){
+ const s=SP[cur],x=mx,size=MAT[2][2](x)/100,water=MAT[0][2](x),dryF=clamp((x-.55)/.4);
+ const r=clamp(.15+.85*size,0.15,1);const rx=s.rx*2.6*r,ry=s.ry*2.6*r;
+ const col=`color-mix(in srgb,${s.cor} ${Math.round(dryF*100)}%,#8bc34a)`;
+ const pod=`color-mix(in srgb,#c7a46a ${Math.round(dryF*100)}%,#6fae3e)`;
+ let o=`<svg viewBox="0 0 360 230" role="img" aria-label="Semente em maturação"><rect width="360" height="230" fill="${x>.7?'#f2ead6':'#e3f0d6'}"/>`;
+ o+=`<path d="M40 120 Q180 ${40-20*r} 320 120 Q180 ${200+20*r} 40 120z" fill="${pod}" opacity=".55"/><path d="M40 120 L320 120" stroke="${pod}" stroke-width="3"/>`;
+ o+=`<ellipse cx="180" cy="120" rx="${rx}" ry="${ry}" fill="${col}"/><ellipse cx="${180-rx*.35}" cy="${120-ry*.4}" rx="${rx*.3}" ry="${ry*.18}" fill="#fff" opacity=".35"/>`;
+ if(s.spots&&dryF>.3)o+=[[-14,-6],[10,4],[-2,10],[16,-8]].map(([a,b])=>`<circle cx="${180+a*r}" cy="${120+b*r}" r="${3*r}" fill="#d8c3a5" opacity="${dryF}"/>`).join('');
+ if(x<.18)o+=`<circle cx="180" cy="120" r="${6+40*r}" fill="none" stroke="#fff" stroke-dasharray="3 4" opacity=".7"/>`;
+ const drops=Math.round(water/15);for(let j=0;j<drops;j++){const a=j/drops*Math.PI*2;o+=`<path d="M${180+Math.cos(a)*(rx+18)} ${120+Math.sin(a)*(ry+16)-4} q3 4 0 6 q-3 -2 0 -6z" fill="#3d8fd6" opacity=".7"/>`}
+ return o+'</svg>';
+}
+function renderM(){
+ $('#mscene').innerHTML=mscene();$('#mtime').value=Math.round(mx*100);drawMat();
+ const v=MAT.map(m=>m[2](mx));
+ $('#mstats').innerHTML=[[v[0].toFixed(0)+'%','Teor de água'],[v[1].toFixed(0),'Matéria seca'],[v[3].toFixed(0),'Germinação'],[v[4].toFixed(0),'Vigor']].map(([b,l])=>`<div><b>${b}</b><span>${l}</span></div>`).join('');
+ const x=mx;let t,d;
+ if(x<.1){t='Fecundação e divisão celular';d='Após a dupla fecundação, o zigoto (2n) inicia mitoses rápidas e o endosperma (3n) começa a se formar. O teor de água sobe para 80–90%.'}
+ else if(x<.3){t='Divisão celular e histodiferenciação';d='Divisões mitóticas, início da diferenciação, síntese de proteínas e de mRNA. A semente cresce rapidamente em tamanho, ainda muito úmida.'}
+ else if(x<.58){t='Expansão celular e acúmulo de reservas';d='Síntese de amido, proteínas e lipídios. A matéria seca cresce de forma acelerada; o teor de água cai sob controle da planta-mãe. A capacidade de germinar aparece e aumenta.'}
+ else if(x<.72){t='Maturidade fisiológica (PMS)';d='Máxima matéria seca, máximo vigor e máxima germinação (atingida pouco antes do PMS). Termina o fluxo de reservas da planta-mãe, mas a semente ainda tem 40–50% de água: úmida demais para colher e armazenar.'}
+ else if(x<.9){t='Dessecamento';d='Perda de água lenta e controlada para não danificar as membranas. A semente torna-se independente da planta-mãe; o tamanho diminui e o vigor começa a declinar.'}
+ else{t='Semente madura e equilíbrio higroscópico';d='O teor de água entra em equilíbrio com o ambiente (14–20%), que passa a ditar a umidade. A semente ortodoxa entra em repouso (criptobiose): dormência ou quiescência.'}
+ const el=$('#mmsg');el.innerHTML='';const b=document.createElement('b');b.textContent=t;el.append(b,document.createTextNode(d));
+}
+$('#mtime').oninput=e=>{mx=e.target.value/100;renderM()};
+function setMPlay(p){mplaying=p;$('#mplay').innerHTML=p?ICON.pause:ICON.play;cancelAnimationFrame(mraf);if(!p)return;let last=performance.now();const st=n=>{mx=Math.min(1,mx+(n-last)/1000*.06);last=n;renderM();if(mx>=1){setMPlay(false);return}mraf=requestAnimationFrame(st)};mraf=requestAnimationFrame(st)}
+$('#mplay').onclick=()=>{if(mx>=1)mx=0;setMPlay(!mplaying)};
+
+/* ---------- Aprender ---------- */
+const LEARN=[
+ ['O que é uma semente','<p>A semente é um <b>óvulo maduro</b> que abriga uma planta em miniatura, o <b>eixo embrionário</b>, capaz de originar uma planta adulta em condições favoráveis. Ela é formada por três componentes: <b>embrião</b>, <b>tecido de reserva</b> e <b>tegumento</b> (envoltório protetor).</p><p>A semente marca o fim de uma geração e o início da seguinte.</p>'],
+ ['Formação: da flor à fecundação','<ul><li><b>Estruturas florais:</b> cálice (sépalas), corola (pétalas), androceu (estames: filete, conectivo e antera) e gineceu (carpelo: estigma, estilete e ovário). Os óvulos se formam na placenta, dentro do ovário.</li><li><b>Microsporogênese:</b> células-mães (2n) da antera sofrem meiose e geram micrósporos (n) que formam o grão de pólen, com uma célula vegetativa (tubo polínico) e uma germinativa (dois núcleos gaméticos). Paredes: exina e intina.</li><li><b>Macrosporogênese:</b> no óvulo, uma célula-mãe (2n) gera por meiose quatro células; três degeneram. O megásporo funcional faz três mitoses e forma o <b>saco embrionário</b> com sete células: oosfera, duas sinérgidas, três antípodas e a célula central com dois núcleos polares.</li><li><b>Polinização e dupla fecundação:</b> um núcleo gamético fecunda a oosfera → <b>zigoto (2n)</b>, que forma o embrião; o outro se une aos dois núcleos polares → célula <b>triploide (3n)</b>, que forma o endosperma.</li></ul><table class="stack"><thead><tr><th>Embrião</th><th>Dicotiledônea</th><th>Monocotiledônea</th></tr></thead><tbody><tr><td>Cotilédones</td><td>Dois, em geral com reservas</td><td>Um (escutelo), em contato com o endosperma</td></tr><tr><td>Eixo</td><td>Plúmula (epicótilo), hipocótilo e radícula</td><td>Plúmula protegida pelo coleóptilo; radícula pela coleorriza</td></tr></tbody></table>'],
+ ['Embriogênese e maturação','<p>O desenvolvimento da semente tem três fases: <b>I) divisão celular</b> (mitoses, início da diferenciação e da síntese de proteínas e mRNA); <b>II) expansão celular</b> (acúmulo de amido, proteínas e lipídios); <b>III) dessecamento</b> (perda de água lenta e controlada).</p><p>Durante a maturação mudam: <b>teor de água</b> (sobe a 80–90% e depois cai até equilibrar com o ambiente em 14–20%), <b>tamanho</b> (máximo ainda úmido), <b>matéria seca</b> (máxima no PMS, com 40–50% de água), <b>poder germinativo</b> (máximo pouco antes do PMS) e <b>vigor</b> (máximo no PMS).</p>','maturar'],
+ ['Latência: dormência × quiescência','<table class="stack"><thead><tr><th></th><th>Dormência</th><th>Quiescência</th></tr></thead><tbody><tr><td>Causa</td><td>Fatores <b>intrínsecos</b>: inibidores, tegumento impermeável, embrião imaturo</td><td>Falta de fatores <b>extrínsecos</b>: água, oxigênio, temperatura, luz</td></tr><tr><td>Em condições favoráveis</td><td>Não germina (bloqueio interno)</td><td>Germina</td></tr></tbody></table>','germinar','{"estado":"dormente"}','Ver semente dormente'],
+ ['Germinação e seus tipos','<p>Germinar é <b>retomar o crescimento do embrião</b>, que havia sido paralisado no fim da maturação, até formar uma plântula independente. Começa com a <b>embebição</b> e o aumento da respiração.</p><ul><li><b>Epígea:</b> o hipocótilo se alonga e leva os cotilédones acima do solo. Ex.: feijão, mamona, amendoim, abóbora, alface, café, algodão, repolho e cebola (monocotiledônea).</li><li><b>Hipógea:</b> os cotilédones ficam no solo; quem se alonga é o epicótilo. Ex.: milho, arroz, aveia, centeio, cevada, ervilha, seringueira e fava.</li></ul>','germinar'],
+ ['As três fases do processo germinativo','<ul><li><b>Fase I · reidratação:</b> absorção intensa de água, guiada pelo gradiente de potencial hídrico (Δψw). É física: ocorre até em sementes dormentes ou mortas. Há lixiviação de açúcares, ácidos orgânicos, aminoácidos e K⁺, e aumento da respiração.</li><li><b>Fase II · germinação:</b> a absorção de água quase para, mas o metabolismo é intenso: novo mRNA, enzimas, digestão e translocação de reservas ao eixo embrionário. Algumas atividades ainda são reversíveis.</li><li><b>Fase III · crescimento:</b> protrusão da radícula; água e respiração voltam a subir. É <b>irreversível</b> e intolerante à dessecação: a semente vira plântula ou morre.</li></ul>','germinar','{"estado":"morta"}','Ver semente morta embebendo'],
+ ['Condições e fatores que afetam a germinação','<p>É preciso semente <b>viável</b>, <b>não dormente</b>, <b>sadia</b> e em <b>ambiente adequado</b>.</p><ul><li><b>Água:</b> amolece o tegumento, aumenta o volume do embrião, facilita trocas gasosas, ativa enzimas e hormônios. A velocidade de embebição depende da espécie, permeabilidade do tegumento, disponibilidade de água, temperatura, pressão hidrostática, área de contato e composição: <b>proteínas</b> absorvem mais que açúcares, que absorvem mais que <b>lipídios</b>.</li><li><b>Temperatura:</b> mínima (geralmente 10–15 °C), ótima (20–30 °C) e máxima (35–40 °C). Fora da faixa não há germinação, mas a semente não morre; acima de certo limite, a temperatura é letal.</li><li><b>Oxigênio:</b> a germinação é aeróbica. Solo encharcado (anaerobiose) interrompe o processo.</li><li><b>Luz:</b> a maioria é fotoblástica facultativa. Fotoblásticas positivas, como a alface, precisam de luz, percebida pelo fitocromo na semente embebida.</li></ul>','germinar','{"agua":"encharcado"}','Testar solo encharcado'],
+ ['Metabolismo: hormônios e reservas','<p>Hidratado, o embrião produz <b>giberelina (GA)</b>, que age na <b>camada de aleurona</b> (ou no escutelo) e induz enzimas hidrolíticas como a <b>α-amilase</b>. Elas degradam as reservas do endosperma em solutos simples.</p><p>Amilases, lipases, proteases e sacarase convertem amido, lipídios e proteínas em glicose, ácidos graxos e aminoácidos, oxidados na respiração (glicólise, ciclo de Krebs e cadeia de elétrons) gerando ATP, calor e intermediários. Auxinas e citocininas promovem divisão, alongamento e diferenciação.</p><p>Os solutos chegam às pontas do eixo embrionário por difusão, transporte célula a célula e transporte ativo: a massa dos cotilédones cai enquanto a do eixo aumenta (Fig. 9).</p>','germinar']
+];
+$('#learn').innerHTML=LEARN.map(([t,h,g,pr,bl],i)=>`<details class="lc"${i===0?' open':''}><summary><b>${t}</b></summary><div class="bd">${h}${g?`<div><button class="go" data-go="${g}" data-pr='${pr||''}'>${bl||(g==='maturar'?'Abrir simulador de maturação':'Abrir simulador de germinação')}</button></div>`:''}</div></details>`).join('');
+$('#learn').onclick=e=>{const b=e.target.closest('[data-go]');if(!b)return;if(b.dataset.go==='germinar'){cond={temp:SP[cur].T[1],...IDEAL};if(b.dataset.pr)Object.assign(cond,JSON.parse(b.dataset.pr));ti=0;recompute();go('germinar');setTimeout(()=>setPlay(true),350)}else{mx=0;go('maturar');setTimeout(()=>setMPlay(true),350)}};
+
+/* ---------- Quiz ---------- */
+const QZ=[
+ ['Em qual fase do padrão trifásico predominam os processos físicos sobre os metabólicos?',['Fase I','Fase II','Fase III'],0,'Na fase I a água entra pela diferença de potencial hídrico; é um processo físico.'],
+ ['Uma semente morta colocada em água úmida...',['não absorve água','absorve água, mas não germina','germina mais devagar'],1,'A embebição independe do metabolismo: ocorre até em tecidos mortos.'],
+ ['Qual destas espécies tem germinação epígea?',['Milho','Ervilha','Feijão','Arroz'],2,'No feijão o hipocótilo se alonga e leva os cotilédones acima do solo.'],
+ ['A quiescência é causada por...',['inibidores no embrião','tegumento impermeável','falta de fatores externos, como água ou oxigênio','embrião imaturo'],2,'Quiescência depende de fatores extrínsecos; dormência, de fatores intrínsecos.'],
+ ['O máximo vigor da semente ocorre...',['logo após a fecundação','no ponto de máxima matéria seca (PMS)','quando a umidade chega a 14%'],1,'Vigor máximo coincide com o PMS, a maturidade fisiológica.'],
+ ['No ponto de máxima matéria seca, a semente ainda tem cerca de...',['5–10% de água','14–20% de água','40–50% de água','80–90% de água'],2,'Por isso o PMS é úmido demais para colheita e armazenamento.'],
+ ['Qual hormônio, produzido pelo embrião, induz a α-amilase na camada de aleurona?',['Ácido abscísico','Giberelina','Etileno','Citocinina'],1,'A giberelina estimula a síntese de enzimas hidrolíticas que digerem o endosperma.'],
+ ['Qual fase é irreversível e intolerante à dessecação?',['Fase I','Fase II','Fase III'],2,'Após a protrusão da radícula, a semente vira plântula ou morre.'],
+ ['Sementes ricas em qual composto absorvem água mais rapidamente?',['Lipídios','Proteínas','Açúcares'],1,'Proteínas são hidrofílicas; lipídios absorvem menos.'],
+ ['A faixa de temperatura ótima para a maioria das sementes é...',['5–10 °C','20–30 °C','35–40 °C'],1,'Na ótima, o maior número de sementes germina no menor tempo.'],
+ ['Por que o solo encharcado pode impedir a germinação?',['Excesso de luz','Falta de oxigênio para a respiração','Temperatura alta'],1,'A germinação é aeróbica; sem O₂ falta ATP.'],
+ ['Sementes de alface fotoblásticas positivas no escuro...',['germinam normalmente','embebem, mas não germinam','não absorvem água'],1,'A percepção de luz (fitocromo) exige semente embebida; sem luz não germina.']
+];
+let qi=0,qs=0,qOrder=[],qDone=false;
+function qStart(){qOrder=QZ.map((_,i)=>i).sort(()=>Math.random()-.5);qi=0;qs=0;qDone=false;qRender()}
+function qRender(){
+ const best=store.get('best',null);$('#qBest').textContent=best!=null?`Seu melhor resultado: ${best} de ${QZ.length}.`:`${QZ.length} perguntas sobre o informe técnico.`;
+ const el=$('#quiz');
+ if(qi>=QZ.length){const best2=Math.max(best??0,qs);store.set('best',best2);el.innerHTML=`<h3>Você acertou ${qs} de ${QZ.length}</h3><p class="mut">${qs>=10?'Excelente domínio do conteúdo!':qs>=7?'Bom resultado. Revise os temas que errou na aba Aprender.':'Vale revisar o conteúdo e explorar o simulador antes de tentar de novo.'}</p><button class="go" id="qAgain">Refazer quiz</button>`;$('#qAgain').onclick=qStart;return}
+ const[q,o,a,ex]=QZ[qOrder[qi]];
+ el.innerHTML=`<div class="bar"><i style="width:${qi/QZ.length*100}%"></i></div><p class="tiny mut" style="margin:10px 0 4px">Pergunta ${qi+1} de ${QZ.length} · acertos: ${qs}</p><h3>${q}</h3>${o.map((t,i)=>`<button class="opt" data-i="${i}">${t}</button>`).join('')}<div id="qFb"></div>`;
+ qDone=false;
+ el.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(qDone)return;qDone=true;const i=+b.dataset.i;if(i===a)qs++;el.querySelectorAll('.opt').forEach(x=>{const j=+x.dataset.i;if(j===a)x.classList.add('ok');else if(j===i)x.classList.add('no')});
+  $('#qFb').innerHTML=`<div class="msg${i===a?'':' warn'}"><b>${i===a?'Correto!':'Não foi dessa vez.'}</b>${ex}</div><button class="go" id="qNext" style="margin-top:12px">${qi+1<QZ.length?'Próxima':'Ver resultado'}</button>`;$('#qNext').onclick=()=>{qi++;qRender()};$('#qNext').focus()});
+}
+
+/* ---------- Navegação ---------- */
+const VIEWS=['inicio','germinar','maturar','aprender','quiz'];
+function go(v,push=true){if(!VIEWS.includes(v))v='inicio';$$('section.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===v));
+ if(v!=='germinar')setPlay(false);if(v!=='maturar')setMPlay(false);
+ if(push&&location.hash!=='#'+v)try{history.replaceState(null,'','#'+v)}catch(e){location.hash=v}
+ window.scrollTo(0,0);requestAnimationFrame(()=>{drawW();drawM();drawT();drawMat()})}
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)};
+addEventListener('hashchange',()=>go(location.hash.slice(1),false));
+
+/* ---------- PWA ---------- */
+let deferred=null;
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+if(!standalone)$('#install').classList.add('on');
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('#installBtn').hidden=false});
+$('#installBtn').onclick=async()=>{if(!deferred)return;deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;$('#installBtn').hidden=true};
+try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+
+/* ---------- Início ---------- */
+$('#play').innerHTML=ICON.play;$('#mplay').innerHTML=ICON.play;
+renderPicker();recompute();renderM();qStart();
+go(location.hash.slice(1)||'inicio',false);
+}
+</script>
+</body>
+</html>
